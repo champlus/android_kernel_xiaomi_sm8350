@@ -725,6 +725,9 @@ static int dsi_panel_update_cmd_reg51(struct dsi_panel *panel, enum dsi_cmd_set_
 	case DSI_CMD_SET_MI_LOCAL_HBM_NORMAL_WHITE_1000NIT:
 		index = panel->local_hbm_on_1000nit_51_index;
 		break;
+	case DSI_CMD_SET_MI_LOCAL_HBM_OFF_TO_NORMAL:
+		index = panel->local_hbm_off_to_normal_51_index;
+		break;
 	default:
 		DSI_ERR("wrong cmd type!\n");
 		return -EINVAL;
@@ -743,8 +746,8 @@ static int dsi_panel_update_cmd_reg51(struct dsi_panel *panel, enum dsi_cmd_set_
 	}
 
 	tx_buf = (u8 *)cmds[index].msg.tx_buf;
-	if (!tx_buf) {
-		DSI_ERR("cmd %d tx_buf is null\n", type);
+	if (!tx_buf || cmds[index].msg.tx_len < 3) {
+		DSI_ERR("cmd %d tx_buf is null or too short\n", type);
 		return -EINVAL;
 	}
 
@@ -753,7 +756,7 @@ static int dsi_panel_update_cmd_reg51(struct dsi_panel *panel, enum dsi_cmd_set_
 		return -EINVAL;
 	}
 
-	tx_buf[1] = (bl_lvl >> 8) & 0x07;
+	tx_buf[1] = (bl_lvl >> 8) & 0x0f;
 	tx_buf[2] = bl_lvl & 0xff;
 
 	return 0;
@@ -790,6 +793,10 @@ static int dsi_panel_set_fod_hbm(struct dsi_panel *panel, bool status)
 				DSI_ERR("[%s] failed to send doze local hbm off cmd, rc=%d\n",
 						panel->name, rc);
 		} else {
+			if (panel->local_hbm_off_to_normal_51_index >= 0)
+				dsi_panel_update_cmd_reg51(panel,
+							   DSI_CMD_SET_MI_LOCAL_HBM_OFF_TO_NORMAL,
+							   panel->bl_config.real_bl_level);
 			rc = dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_MI_LOCAL_HBM_OFF_TO_NORMAL);
 			if (rc)
 				DSI_ERR("[%s] failed to send local hbm off cmd, rc=%d\n",
@@ -3706,6 +3713,12 @@ static int dsi_panel_parse_fod(struct dsi_panel *panel)
 			     &panel->local_hbm_on_1000nit_51_index);
 	if (rc)
 		DSI_INFO("mi,local-hbm-on-1000nit-51-index not specified\n");
+
+	panel->local_hbm_off_to_normal_51_index = -1;
+	rc = utils->read_u32(utils->data, "mi,local-hbm-off-to-normal-51-index",
+			     &panel->local_hbm_off_to_normal_51_index);
+	if (rc)
+		DSI_INFO("mi,local-hbm-off-to-normal-51-index not specified\n");
 
 	return 0;
 }

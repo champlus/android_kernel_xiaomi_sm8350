@@ -285,6 +285,7 @@ struct dsi_panel {
 	bool fod_hbm_requested;
 	bool fod_ui;
 	int local_hbm_on_1000nit_51_index;
+	int local_hbm_off_to_normal_51_index;
 };
 
 static inline bool dsi_panel_ulps_feature_enabled(struct dsi_panel *panel)
