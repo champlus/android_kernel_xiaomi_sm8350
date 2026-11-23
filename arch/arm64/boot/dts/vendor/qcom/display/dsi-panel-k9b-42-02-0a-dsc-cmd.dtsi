@@ -368,6 +368,7 @@
 	mi,thermal-dimming-flag;
 
 	mi,local-hbm-enabled;
+	mi,local-hbm-on-1000nit-51-index = <6>;
 	mi,local-hbm-off-to-hbm-51-index = <1>;
 	mi,local-hbm-off-to-normal-51-index = <1>;
 	mi,local-hbm-on-87-index = <5>;
