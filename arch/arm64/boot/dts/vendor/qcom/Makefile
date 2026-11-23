@@ -1,4 +1,10 @@
 ifneq ($(CONFIG_ARCH_QTI_VM), y)
+ifeq ($(TARGET_PRODUCT),mona)
+ifeq ($(CONFIG_BUILD_ARM64_DT_OVERLAY),y)
+dtbo-$(CONFIG_ARCH_YUPIK) += mona-sm7325-overlay.dtbo
+mona-sm7325-overlay.dtbo-base := yupik.dtb
+endif
+else
 ifeq ($(CONFIG_BUILD_ARM64_DT_OVERLAY),y)
 dtbo-$(CONFIG_ARCH_LAHAINA) += lahaina-rumi-overlay.dtbo \
 	lahaina-mtp-overlay.dtbo \
@@ -477,6 +483,7 @@ dtb-$(CONFIG_ARCH_SA8195)	+= sa8195p-adp-star.dtb \
 endif
 
 dtb-$(CONFIG_ARCH_SA2150P) += sa2150p-ccard-emmc.dtb
+endif # TARGET_PRODUCT == mona
 endif
 
 ifeq ($(CONFIG_ARCH_LAHAINA), y)
