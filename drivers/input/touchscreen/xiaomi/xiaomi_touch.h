@@ -170,6 +170,7 @@ struct xiaomi_touch_pdata{
 	bool prox_changed;
 	const char *name;
 	int fod_press_status_value;
+	int fod_longpress_gesture_enabled;
 	struct proc_dir_entry  *last_touch_events_proc;
 	struct last_touch_event *last_touch_events;
 };

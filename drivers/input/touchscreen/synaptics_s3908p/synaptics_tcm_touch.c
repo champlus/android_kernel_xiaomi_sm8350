@@ -194,7 +194,8 @@ static void touch_fod_down_event(void)
 	if (!tcm_hcd->fod_display_enabled) {
 		input_report_key(touch_hcd->input_dev, BTN_INFO, 1);
 		input_sync(touch_hcd->input_dev);
-		LOGI(tcm_hcd->pdev->dev.parent, "FOD DOWN Dfetected\n");
+		update_fod_press_status(1);
+		LOGI(tcm_hcd->pdev->dev.parent, "FOD DOWN Detected\n");
 		tcm_hcd->fod_display_enabled = true;
 	}
 }
@@ -206,6 +207,7 @@ static void touch_fod_up_event(void)
 	LOGI(tcm_hcd->pdev->dev.parent, "FOD UP Detected\n");
 	input_report_key(touch_hcd->input_dev, BTN_INFO, 0);
 	input_sync(touch_hcd->input_dev);
+	update_fod_press_status(0);
 	tcm_hcd->fod_display_enabled = false;
 }
 

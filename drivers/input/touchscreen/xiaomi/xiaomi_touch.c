@@ -225,7 +225,7 @@ int xiaomitouch_register_modedata(int touchId, struct xiaomi_touch_interface *da
 	struct xiaomi_touch_interface *touch_data = NULL;
 
 	if (!touch_pdata)
-		ret = -ENOMEM;
+		return -ENOMEM;
 
 	touch_data = touch_pdata->touch_data[touchId];
 	pr_info("%s\n", __func__);
@@ -972,6 +972,48 @@ static ssize_t fod_press_status_show(struct device *dev,
 	return snprintf(buf, PAGE_SIZE, "%d\n", pdata->fod_press_status_value);
 }
 
+static ssize_t fod_longpress_gesture_enabled_show(struct device *dev,
+						  struct device_attribute *attr, char *buf)
+{
+	struct xiaomi_touch_pdata *pdata = dev_get_drvdata(dev);
+
+	if (!pdata)
+		return -ENODEV;
+
+	return snprintf(buf, PAGE_SIZE, "%d\n", pdata->fod_longpress_gesture_enabled);
+}
+
+static ssize_t fod_longpress_gesture_enabled_store(struct device *dev,
+						   struct device_attribute *attr,
+						   const char *buf, size_t count)
+{
+	struct xiaomi_touch_pdata *pdata = dev_get_drvdata(dev);
+	struct xiaomi_touch_interface *touch_data;
+	unsigned int val = 0;
+
+	if (!pdata)
+		return -ENODEV;
+
+	if (kstrtouint(buf, 10, &val))
+		return -EINVAL;
+
+	touch_data = pdata->touch_data[0];
+
+	mutex_lock(&xiaomi_touch_dev.mutex);
+	pdata->fod_longpress_gesture_enabled = val ? 1 : 0;
+	if (touch_data && touch_data->setModeValue) {
+		/*
+		 * Synaptics S3908P treats 1 as FOD_STATUS_UNLOCKING (enable)
+		 * and 100 as FOD_STATUS_DELETED (disable); 0 is
+		 * FOD_STATUS_UNLOCKED which keeps FOD enabled.
+		 */
+		touch_data->setModeValue(Touch_Fod_Enable, val ? 1 : 100);
+	}
+	mutex_unlock(&xiaomi_touch_dev.mutex);
+
+	return count;
+}
+
 static DEVICE_ATTR(touch_thp_cmd, (S_IRUGO | S_IWUSR | S_IWGRP),
 			thp_cmd_status_show, thp_cmd_status_store);
 
@@ -1034,6 +1076,9 @@ static DEVICE_ATTR(update_rawdata, (S_IRUGO | S_IWUSR | S_IWGRP), update_rawdata
 
 static DEVICE_ATTR(fod_press_status, (0664), fod_press_status_show, NULL);
 
+static DEVICE_ATTR(fod_longpress_gesture_enabled, (S_IRUGO | S_IWUSR | S_IWGRP),
+		   fod_longpress_gesture_enabled_show, fod_longpress_gesture_enabled_store);
+
 static struct attribute *touch_attr_group[] = {
 	&dev_attr_enable_touch_raw.attr,
 	&dev_attr_enable_touch_delta.attr,
@@ -1059,6 +1104,7 @@ static struct attribute *touch_attr_group[] = {
 	&dev_attr_update_rawdata.attr,
 	&dev_attr_suspend_state.attr,
 	&dev_attr_fod_press_status.attr,
+	&dev_attr_fod_longpress_gesture_enabled.attr,
 	NULL,
 };
 

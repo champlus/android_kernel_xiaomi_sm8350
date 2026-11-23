@@ -4670,7 +4670,7 @@ static int syna_tcm_set_cur_value(int mode, int val)
 		goto exit;
 	}
 
-	if (val < 0) {
+	if (val < 0 && !(mode == Touch_Fod_Enable && val == FOD_STATUS_INVALID)) {
 		LOGE(tcm_hcd->pdev->dev.parent, "error value [%d]\n", val);
 		retval = -EINVAL;
 		goto exit;
@@ -6273,7 +6273,7 @@ static int syna_tcm_probe(struct platform_device *pdev)
 			"read touchmode data from IC failed!\n");
 	}
 	syna_tcm_init_touchmode_data();
-	// xiaomitouch_register_modedata(0, p_xiaomi_touch_interfaces);
+	xiaomitouch_register_modedata(0, p_xiaomi_touch_interfaces);
 #endif
 
 prepare_modules:
