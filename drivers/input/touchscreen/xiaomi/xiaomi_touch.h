@@ -104,6 +104,7 @@ struct xiaomi_touch_interface {
 	int (*enable_touch_raw)(int en);
 	int (*enable_clicktouch_raw)(int count);
 	int (*enable_touch_delta)(bool en);
+	int (*set_fod_finger_down)(int down);
 	u8 (*panel_vendor_read)(void);
 	u8 (*panel_color_read)(void);
 	u8 (*panel_display_read)(void);
@@ -171,6 +172,7 @@ struct xiaomi_touch_pdata{
 	const char *name;
 	int fod_press_status_value;
 	int fod_longpress_gesture_enabled;
+	int fod_finger_down;
 	struct proc_dir_entry  *last_touch_events_proc;
 	struct last_touch_event *last_touch_events;
 };

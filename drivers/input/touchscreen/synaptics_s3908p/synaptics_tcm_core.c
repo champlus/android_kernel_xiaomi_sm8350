@@ -6175,6 +6175,7 @@ static int syna_tcm_probe(struct platform_device *pdev)
 	p_xiaomi_touch_interfaces->getModeAll = syna_tcm_get_mode_all;
 	p_xiaomi_touch_interfaces->resetMode = syna_tcm_reset_mode;
 	p_xiaomi_touch_interfaces->palm_sensor_write = syna_tcm_palm_sensor_write;
+	p_xiaomi_touch_interfaces->set_fod_finger_down = touch_report_fod_btn_info;
 	p_xiaomi_touch_interfaces->get_touch_rx_num = NULL;
 	p_xiaomi_touch_interfaces->get_touch_tx_num = NULL;
 	p_xiaomi_touch_interfaces->get_touch_x_resolution = NULL;

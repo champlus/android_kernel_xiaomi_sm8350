@@ -933,4 +933,6 @@ int touch_flush_slots(struct syna_tcm_hcd *tcm_hcd);
 
 void touch_fod_test(int value);
 
+int touch_report_fod_btn_info(int down);
+
 #endif

@@ -205,10 +205,38 @@ static void touch_fod_up_event(void)
 	struct syna_tcm_hcd *tcm_hcd = touch_hcd->tcm_hcd;
 
 	LOGI(tcm_hcd->pdev->dev.parent, "FOD UP Detected\n");
-	input_report_key(touch_hcd->input_dev, BTN_INFO, 0);
-	input_sync(touch_hcd->input_dev);
+	if (tcm_hcd->fod_display_enabled) {
+		input_report_key(touch_hcd->input_dev, BTN_INFO, 0);
+		input_sync(touch_hcd->input_dev);
+		tcm_hcd->fod_display_enabled = false;
+	}
 	update_fod_press_status(0);
-	tcm_hcd->fod_display_enabled = false;
+}
+
+int touch_report_fod_btn_info(int down)
+{
+	struct syna_tcm_hcd *tcm_hcd;
+
+	if (!touch_hcd || !touch_hcd->input_dev || !touch_hcd->tcm_hcd)
+		return -ENODEV;
+
+	tcm_hcd = touch_hcd->tcm_hcd;
+
+	mutex_lock(&touch_hcd->report_mutex);
+	if (down && !tcm_hcd->fod_display_enabled) {
+		input_report_key(touch_hcd->input_dev, BTN_INFO, 1);
+		input_sync(touch_hcd->input_dev);
+		tcm_hcd->fod_display_enabled = true;
+		LOGI(tcm_hcd->pdev->dev.parent, "FOD BTN_INFO DOWN (userspace)\n");
+	} else if (!down && tcm_hcd->fod_display_enabled) {
+		input_report_key(touch_hcd->input_dev, BTN_INFO, 0);
+		input_sync(touch_hcd->input_dev);
+		tcm_hcd->fod_display_enabled = false;
+		LOGI(tcm_hcd->pdev->dev.parent, "FOD BTN_INFO UP (userspace)\n");
+	}
+	mutex_unlock(&touch_hcd->report_mutex);
+
+	return 0;
 }
 
 int touch_flush_slots(struct syna_tcm_hcd *tcm_hcd)
@@ -271,7 +299,7 @@ int touch_free_objects(struct syna_tcm_hcd *tcm_hcd)
 	mutex_lock(&touch_hcd->report_mutex);
 
 	/* clear FOD finger flag */
-	if (tcm_hcd->fod_finger) {
+	if (tcm_hcd->fod_finger || tcm_hcd->fod_display_enabled) {
 		tcm_hcd->fod_finger = false;
 		/*For FOD_STATUS_DELETED */
 		LOGN(tcm_hcd->pdev->dev.parent, "touch free FOD event\n");

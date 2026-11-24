@@ -272,6 +272,8 @@ int xiaomitouch_register_modedata(int touchId, struct xiaomi_touch_interface *da
 		touch_data->enable_touch_delta = data->enable_touch_delta;
 	if (data->enable_clicktouch_raw)
 		touch_data->enable_clicktouch_raw = data->enable_clicktouch_raw;
+	if (data->set_fod_finger_down)
+		touch_data->set_fod_finger_down = data->set_fod_finger_down;
 
 	mutex_unlock(&xiaomi_touch_dev.mutex);
 
@@ -1014,6 +1016,42 @@ static ssize_t fod_longpress_gesture_enabled_store(struct device *dev,
 	return count;
 }
 
+static ssize_t fod_finger_down_show(struct device *dev,
+				    struct device_attribute *attr, char *buf)
+{
+	struct xiaomi_touch_pdata *pdata = dev_get_drvdata(dev);
+
+	if (!pdata)
+		return -ENODEV;
+
+	return snprintf(buf, PAGE_SIZE, "%d\n", pdata->fod_finger_down);
+}
+
+static ssize_t fod_finger_down_store(struct device *dev,
+				     struct device_attribute *attr,
+				     const char *buf, size_t count)
+{
+	struct xiaomi_touch_pdata *pdata = dev_get_drvdata(dev);
+	struct xiaomi_touch_interface *touch_data;
+	unsigned int val = 0;
+
+	if (!pdata)
+		return -ENODEV;
+
+	if (kstrtouint(buf, 10, &val))
+		return -EINVAL;
+
+	touch_data = pdata->touch_data[0];
+
+	mutex_lock(&xiaomi_touch_dev.mutex);
+	pdata->fod_finger_down = val ? 1 : 0;
+	if (touch_data && touch_data->set_fod_finger_down)
+		touch_data->set_fod_finger_down(pdata->fod_finger_down);
+	mutex_unlock(&xiaomi_touch_dev.mutex);
+
+	return count;
+}
+
 static DEVICE_ATTR(touch_thp_cmd, (S_IRUGO | S_IWUSR | S_IWGRP),
 			thp_cmd_status_show, thp_cmd_status_store);
 
@@ -1079,6 +1117,9 @@ static DEVICE_ATTR(fod_press_status, (0664), fod_press_status_show, NULL);
 static DEVICE_ATTR(fod_longpress_gesture_enabled, (S_IRUGO | S_IWUSR | S_IWGRP),
 		   fod_longpress_gesture_enabled_show, fod_longpress_gesture_enabled_store);
 
+static DEVICE_ATTR(fod_finger_down, (S_IRUGO | S_IWUSR | S_IWGRP),
+		   fod_finger_down_show, fod_finger_down_store);
+
 static struct attribute *touch_attr_group[] = {
 	&dev_attr_enable_touch_raw.attr,
 	&dev_attr_enable_touch_delta.attr,
@@ -1105,6 +1146,7 @@ static struct attribute *touch_attr_group[] = {
 	&dev_attr_suspend_state.attr,
 	&dev_attr_fod_press_status.attr,
 	&dev_attr_fod_longpress_gesture_enabled.attr,
+	&dev_attr_fod_finger_down.attr,
 	NULL,
 };
 
