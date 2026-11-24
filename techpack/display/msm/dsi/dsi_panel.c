@@ -1989,6 +1989,7 @@ const char *cmd_set_prop_map[DSI_CMD_SET_MAX] = {
 	"qcom,cmd-to-video-mode-post-switch-commands",
 	"qcom,video-to-cmd-mode-switch-commands",
 	"qcom,video-to-cmd-mode-post-switch-commands",
+	"qcom,mdss-dsi-panel-status-offset-command",
 	"qcom,mdss-dsi-panel-status-command",
 	"qcom,mdss-dsi-lp1-command",
 	"qcom,mdss-dsi-lp2-command",
@@ -2023,6 +2024,7 @@ const char *cmd_set_state_map[DSI_CMD_SET_MAX] = {
 	"qcom,cmd-to-video-mode-post-switch-commands-state",
 	"qcom,video-to-cmd-mode-switch-commands-state",
 	"qcom,video-to-cmd-mode-post-switch-commands-state",
+	"qcom,mdss-dsi-panel-status-offset-command-state",
 	"qcom,mdss-dsi-panel-status-command-state",
 	"qcom,mdss-dsi-lp1-command-state",
 	"qcom,mdss-dsi-lp2-command-state",
@@ -3506,6 +3508,8 @@ static void dsi_panel_esd_config_deinit(struct drm_panel_esd_config *esd_config)
 	kfree(esd_config->status_valid_params);
 	kfree(esd_config->status_cmds_rlen);
 	kfree(esd_config->status_cmd.cmds);
+	dsi_panel_destroy_cmd_packets(&esd_config->status_offset_cmd);
+	dsi_panel_dealloc_cmd_packets(&esd_config->status_offset_cmd);
 }
 
 int dsi_panel_parse_esd_reg_read_configs(struct dsi_panel *panel)
@@ -3525,6 +3529,14 @@ int dsi_panel_parse_esd_reg_read_configs(struct dsi_panel *panel)
 	esd_config = &panel->esd_config;
 	if (!esd_config)
 		return -EINVAL;
+
+	rc = dsi_panel_parse_cmd_sets_sub(&esd_config->status_offset_cmd,
+				DSI_CMD_SET_PANEL_STATUS_OFFSET, utils);
+	if (rc) {
+		DSI_DEBUG("panel status offset command not defined (%d)\n", rc);
+		esd_config->status_offset_cmd.count = 0;
+		rc = 0;
+	}
 
 	dsi_panel_parse_cmd_sets_sub(&esd_config->status_cmd,
 				DSI_CMD_SET_PANEL_STATUS, utils);
@@ -3625,6 +3637,10 @@ error2:
 error1:
 	kfree(esd_config->status_cmd.cmds);
 error:
+	dsi_panel_destroy_cmd_packets(&esd_config->status_offset_cmd);
+	dsi_panel_dealloc_cmd_packets(&esd_config->status_offset_cmd);
+	esd_config->status_offset_cmd.cmds = NULL;
+	esd_config->status_offset_cmd.count = 0;
 	return rc;
 }
 

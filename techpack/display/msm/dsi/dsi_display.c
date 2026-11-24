@@ -674,6 +674,39 @@ static int dsi_display_read_status(struct dsi_display_ctrl *ctrl,
 		return 1;
 
 	config = &(panel->esd_config);
+	if (config->status_offset_cmd.count > 0 && config->status_offset_cmd.cmds) {
+		struct dsi_cmd_desc *offset_cmds = config->status_offset_cmd.cmds;
+		int offset_count = config->status_offset_cmd.count;
+
+		for (i = 0; i < offset_count; ++i) {
+			u32 offset_flags = DSI_CTRL_CMD_FETCH_MEMORY;
+
+			if (ctrl->ctrl->host_config.panel_mode == DSI_OP_VIDEO_MODE)
+				offset_flags |= DSI_CTRL_CMD_CUSTOM_DMA_SCHED;
+			if (offset_cmds[i].last_command) {
+				offset_cmds[i].msg.flags |= MIPI_DSI_MSG_LASTCOMMAND;
+				offset_flags |= DSI_CTRL_CMD_LAST_COMMAND;
+			}
+			if ((offset_cmds[i].msg.flags & MIPI_DSI_MSG_CMD_DMA_SCHED) &&
+			    (panel->panel_initialized))
+				offset_flags |= DSI_CTRL_CMD_CUSTOM_DMA_SCHED;
+			if (config->status_offset_cmd.state == DSI_CMD_SET_STATE_LP)
+				offset_cmds[i].msg.flags |= MIPI_DSI_MSG_USE_LPM;
+
+			rc = dsi_ctrl_cmd_transfer(ctrl->ctrl, &offset_cmds[i].msg,
+						   &offset_flags);
+			if (rc < 0) {
+				DSI_ERR("status offset cmd %d transfer failed rc=%d\n",
+					i, rc);
+				return rc;
+			}
+
+			if (offset_cmds[i].post_wait_ms)
+				usleep_range(offset_cmds[i].post_wait_ms * 1000,
+					     (offset_cmds[i].post_wait_ms * 1000) + 10);
+		}
+	}
+
 	lenp = config->status_valid_params ?: config->status_cmds_rlen;
 	count = config->status_cmd.count;
 	cmds = config->status_cmd.cmds;
