@@ -478,6 +478,12 @@ config VENUS_FOR_BUILD
 	help
 	  Say Y here to enable venus build debug
 
+config MONA_FOR_BUILD
+	bool "mona build support"
+	depends on QTI_BATTERY_CHARGER
+	help
+	  Say Y here to align QTI battery charger ADSP properties with mona (K9B) stock firmware
+
 config CHARGER_88PM860X
 	tristate "Marvell 88PM860x Charger driver"
 	depends on MFD_88PM860X && BATTERY_88PM860X
